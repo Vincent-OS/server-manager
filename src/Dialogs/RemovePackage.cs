@@ -5,25 +5,22 @@
 //      You can make changes to this file and they will not be overwritten when saving.
 //  </auto-generated>
 // -----------------------------------------------------------------------------
-using Porta.Pty;
-using System.Runtime.InteropServices;
 using Terminal.Gui;
+using Terminal.Gui.App;
 using Terminal.Gui.Views;
 
 namespace ServerManager.Dialogs;
 
 public partial class RemovePackage
 {
-	private IPtyConnection? _terminal;
-
 	public RemovePackage()
 	{
 		InitializeComponent();
-		removeButton.Accepted += RemoveButtonAccepted;
-		cancelButton.Accepted += (s, e) => this.RequestStop();
+		removeButton.Accepting += (s, e) => RemoveButtonAccepted(s, e);
+		cancelButton.Accepting += (s, e) => this.RequestStop();
 	}
 
-	private async void RemoveButtonAccepted(object? sender, EventArgs e)
+	private void RemoveButtonAccepted(object? sender, EventArgs e)
 	{
 		if (packagesField.Text == "")
 		{
@@ -31,39 +28,11 @@ public partial class RemovePackage
 			return;
 		}
 
-		var packages = packagesField.Text.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-		var ptyOptions = new Porta.Pty.PtyOptions
-		{
-			Name = "RemovePackage",
-			Cwd = Environment.CurrentDirectory,
-			App = "/usr/bin/sudo /usr/bin/pacman -R " + string.Join(" ", packages),
-		};
+		var packages = packagesField.Text.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		var command = "/usr/bin/sudo /usr/bin/pacman -R " + string.Join(" ", packages);
 
-		try
-		{
-			_terminal?.Dispose();
-			_terminal = await PtyProvider.SpawnAsync(ptyOptions, CancellationToken.None);
-			_terminal.ProcessExited += (_, processExitEventArgs) =>
-			{
-				this.App.Invoke(() =>
-				{
-					if (processExitEventArgs.ExitCode == 0)
-					{
-						MessageBox.Query(this.App, "Success", "Package(s) removed successfully.", "OK");
-					}
-					else
-					{
-						MessageBox.ErrorQuery(this.App, "Error", "Failed to remove package(s).", "OK");
-					}
-					_terminal?.Dispose();
-					_terminal = null;
-					this.RequestStop();
-				});
-			};
-		}
-		catch (Exception ex)
-		{
-			MessageBox.ErrorQuery(this.App, "Error", $"Failed to run pacman: {ex.Message}", "OK");
-		}
+		// Shows the command running live, then returns here once it exits.
+		Application.Run(new CommandRunnerDialog("Remove packages", command));
+		this.RequestStop();
 	}
 }

@@ -5,25 +5,22 @@
 //      You can make changes to this file and they will not be overwritten when saving.
 //  </auto-generated>
 // -----------------------------------------------------------------------------
-using Porta.Pty;
-using System.Runtime.InteropServices;
 using Terminal.Gui;
+using Terminal.Gui.App;
 using Terminal.Gui.Views;
 
 namespace ServerManager.Dialogs;
 
 public partial class InstallPackage
 {
-	private IPtyConnection? _terminal;
-
 	public InstallPackage()
 	{
 		InitializeComponent();
-		installButton.Accepted += InstallButtonAccepted;
-		cancelButton.Accepted += (s, e) => this.RequestStop();
+		installButton.Accepting += (s, e) => InstallButtonAccepted(s, e);
+		cancelButton.Accepting += (s, e) => this.RequestStop();
 	}
 
-	private async void InstallButtonAccepted(object? sender, EventArgs e)
+	private void InstallButtonAccepted(object? sender, EventArgs e)
 	{
 		if (packagesField.Text == "")
 		{
@@ -31,39 +28,11 @@ public partial class InstallPackage
 			return;
 		}
 
-		var packages = packagesField.Text.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
-		var ptyOptions = new Porta.Pty.PtyOptions
-		{
-			Name = "InstallPackage",
-			Cwd = Environment.CurrentDirectory,
-			App = "/usr/bin/sudo /usr/bin/pacman -S " + string.Join(" ", packages),
-		};
+		var packages = packagesField.Text.ToString().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		var command = "/usr/bin/sudo /usr/bin/pacman -S " + string.Join(" ", packages);
 
-		try
-		{
-			_terminal?.Dispose();
-			_terminal = await PtyProvider.SpawnAsync(ptyOptions, CancellationToken.None);
-			_terminal.ProcessExited += (_, processExitEventArgs) =>
-			{
-				this.App.Invoke(() =>
-				{
-					if (processExitEventArgs.ExitCode == 0)
-					{
-						MessageBox.Query(this.App, "Success", "Package(s) installed successfully.", "OK");
-					}
-					else
-					{
-						MessageBox.ErrorQuery(this.App, "Error", "Failed to install package(s).", "OK");
-					}
-					_terminal?.Dispose();
-					_terminal = null;
-					this.RequestStop();
-				});
-			};
-		}
-		catch (Exception ex)
-		{
-			MessageBox.ErrorQuery(this.App, "Error", $"Failed to run pacman: {ex.Message}", "OK");
-		}
+		// Shows the command running live, then returns here once it exits.
+		Application.Run(new CommandRunnerDialog("Install packages", command));
+		this.RequestStop();
 	}
 }
