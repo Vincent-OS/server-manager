@@ -39,7 +39,15 @@ public partial class Program
 
 	public static void Main(string[] args)
 	{
-		Application.Run<Program>();
+		try
+		{
+			Application.Run<Program>();
+		}
+		finally
+		{
+			// Always restore the terminal (mouse reporting, kitty keyboard, alt screen)
+			Application.Shutdown();
+		}
 	}
 
 	#region Quick Action
