@@ -37,24 +37,76 @@ public partial class Program
 		ipLink.Accepted += IPLinkAccepted;
 	}
 
+	// Set when a full-screen TUI (e.g. nmtui) must run outside the app, on the real terminal.
+	private static string? s_pendingExternalCommand;
+
 	public static void Main(string[] args)
 	{
-		Application.Run<Program>();
+		try
+		{
+			Application.Run<Program>();
+		}
+		finally
+		{
+			// Always restore the terminal (mouse reporting, kitty keyboard, alt screen)
+			Application.Shutdown();
+		}
+
+		// A full-screen TUI (e.g. nmtui) requested to run outside the app:
+		// the terminal is free now, run it once on the real console.
+		if (s_pendingExternalCommand is { } command)
+		{
+			s_pendingExternalCommand = null;
+			RunOnRealTerminal(command);
+		}
+
+		// Terminal.Gui v2 can leave a foreground thread alive after Shutdown;
+		// make sure the process actually exits.
+		Environment.Exit(0);
+	}
+
+	/// <summary>
+	/// Runs a full-screen TUI program outside of Terminal.Gui, on the real terminal.
+	/// The app shuts down, the command runs with the console, then the app relaunches.
+	/// </summary>
+	public static void RunExternalTui(string command)
+	{
+		s_pendingExternalCommand = command;
+		Application.RequestStop();
+	}
+
+	private static void RunOnRealTerminal(string command)
+	{
+		try
+		{
+			var startInfo = new System.Diagnostics.ProcessStartInfo
+			{
+				FileName = "/bin/sh",
+				UseShellExecute = false,
+				CreateNoWindow = false,
+			};
+			startInfo.ArgumentList.Add("-c");
+			startInfo.ArgumentList.Add(command);
+			var process = System.Diagnostics.Process.Start(startInfo);
+			process?.WaitForExit();
+		}
+		catch (Exception ex)
+		{
+			Console.Error.WriteLine("Failed to run: " + command + " - " + ex.Message);
+			Console.Error.WriteLine("Press Enter to return to the program.");
+			Console.ReadLine();
+		}
 	}
 
 	#region Quick Action
 	private void InstallPackageButtonAccepted(object? sender, EventArgs e)
 	{
-		//InstallPackage installPackage = new InstallPackage();
-		//Application.Run(installPackage);
-		MessageBox.Query(this.App, "ERROR", "Not implemented", "OK");
+		Application.Run(new InstallPackage());
 	}
 
 	private void RemovePackageButtonAccepted(object? sender, EventArgs e)
 	{
-		//RemovePackage removePackage = new RemovePackage();
-		//Application.Run(removePackage);
-		MessageBox.Query(this.App, "ERROR", "Not implemented", "OK");
+		Application.Run(new RemovePackage());
 	}
 
 	private void ServicesButtonAccepted(object? sender, EventArgs e)
@@ -71,24 +123,9 @@ public partial class Program
 
 	private void IPLinkAccepted(object? sender, EventArgs e)
 	{
-		try
-		{
-			var process = new System.Diagnostics.Process
-			{
-				StartInfo = new System.Diagnostics.ProcessStartInfo
-				{
-					FileName = "nmtui",
-					UseShellExecute = false,
-					CreateNoWindow = false
-				}
-			};
-			process.Start();
-			process.WaitForExit();
-		}
-		catch (Exception ex)
-		{
-			MessageBox.ErrorQuery(this.App, "Error", $"{ex.Message}", "OK");
-		}
+		// nmtui is a full-screen TUI: it must own the real terminal, so it runs
+		// outside the app; the app relaunches automatically once nmtui exits.
+		RunExternalTui("/usr/bin/nmtui");
 	}
 	#endregion
 }

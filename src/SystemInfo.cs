@@ -8,6 +8,11 @@ namespace ServerManager;
 
 public class SystemInfo
 {
+	/// <remarks>
+	/// There are a LOT of try / catch blocks in System Information region.
+	/// This is to avoid running the program into non supervised environments.
+	/// Such as other Linux distributions or other OS platforms.
+	/// </remarks>
 	#region System Information
 	public static string GetLocalIPAddresses()
 	{
@@ -37,37 +42,45 @@ public class SystemInfo
 	// ! This implementation depends on the system having the following file:
 	// ! /etc/sudoers.d/ufwstatus
 	// ! To permit getting information without a password prompt.
-	// ! If not present, program will bug out due to sudo blocking the process.
+	// ! If not present, return "Unknown" without attempting to check UFW status. (sudo blocks the process)
 	public static string GetUFWStatus()
 	{
-		var process = new System.Diagnostics.Process
+		try
 		{
-			StartInfo = new System.Diagnostics.ProcessStartInfo
+			if (!File.Exists("/etc/sudoers.d/ufwstatus")) return "Unknown";
+			var process = new System.Diagnostics.Process
 			{
-				FileName = "sudo",
-				Arguments = "/usr/sbin/ufw status",
-				RedirectStandardOutput = true,
-				UseShellExecute = false,
-				CreateNoWindow = true,
+				StartInfo = new System.Diagnostics.ProcessStartInfo
+				{
+					FileName = "sudo",
+					Arguments = "/usr/sbin/ufw status",
+					RedirectStandardOutput = true,
+					UseShellExecute = false,
+					CreateNoWindow = true,
+				}
+			};
+			process.Start();
+			string output = process.StandardOutput.ReadToEnd();
+			process.WaitForExit();
+			switch (output)
+			{
+				case "Status: inactive":
+					return "Disabled";
+				case "Status: active":
+					return "Enabled";
+				default:
+					return "Unknown";
 			}
-		};
-		process.Start();
-		string output = process.StandardOutput.ReadToEnd();
-		process.WaitForExit();
-		switch (output)
+		}
+		catch
 		{
-			case "Status: inactive":
-				return "Disabled";
-			case "Status: active":
-				return "Enabled";
-			default:
-				return "Unknown";
+			return "Unknown";
 		}
 	}
 
 	public static string GetAppArmorStatus()
 	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		try
 		{
 			if (!Directory.Exists("/etc/apparmor")) return "Unknown";
 			var grubLSMLine = File.ReadAllLines("/etc/default/grub").FirstOrDefault(line => line.StartsWith("GRUB_CMDLINE_LINUX="));
@@ -79,12 +92,15 @@ public class SystemInfo
 					return "Disabled";
 			}
 		}
-		return "Unknown";
+		catch
+		{
+			return "Unknown";
+		}
 	}
 
 	public static string GetCPU()
 	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		try
 		{
 			var lines = File.ReadAllLines("/proc/cpuinfo");
 			var modelNameLine = lines.FirstOrDefault(l => l.StartsWith("model name"));
@@ -92,13 +108,17 @@ public class SystemInfo
 			{
 				return modelNameLine.Split(':', 2)[1].Trim();
 			}
+			return "Unknown"; // .NET compiler bitching because it wants a return outside the if
 		}
-		return "Unknown";
+		catch
+		{
+			return "Unknown";
+		}
 	}
 
 	public static string GetRAM()
 	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		try
 		{
 			var lines = File.ReadAllLines("/proc/meminfo");
 			var memTotalLine = lines.FirstOrDefault(l => l.StartsWith("MemTotal:"));
@@ -108,13 +128,17 @@ public class SystemInfo
 
 				return FormatMemorySize(kb);
 			}
+			return "Unknown"; // Also fucks up here if not returned outside the if
 		}
-		return "Unknown";
+		catch
+		{
+			return "Unknown";
+		}
 	}
 
 	public static string GetServices()
 	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		try
 		{
 			var process = new System.Diagnostics.Process
 			{
@@ -132,12 +156,15 @@ public class SystemInfo
 			process.WaitForExit();
 			return output;
 		}
-		return "Unknown";
+		catch
+		{
+			return "Unknown";
+		}
 	}
 
 	public static string GetSystemLogs()
 	{
-		if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+		try
 		{
 			var process = new System.Diagnostics.Process
 			{
@@ -155,7 +182,10 @@ public class SystemInfo
 			process.WaitForExit();
 			return output;
 		}
-		return "Unknown";
+		catch
+		{
+			return "Unknown";
+		}
 	}
 	#endregion
 	#region Format

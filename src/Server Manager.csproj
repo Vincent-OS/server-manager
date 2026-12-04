@@ -11,8 +11,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Porta.Pty" Version="2.2.3" />
-    <PackageReference Include="Terminal.Gui" Version="2.5.0" />
+    <PackageReference Include="Porta.Pty" Version="2.2.4" />
+    <PackageReference Include="Terminal.Gui" Version="2.6.0" />
   </ItemGroup>
 
   <!-- The optional test project (the WithTests option) lives under Tests/ in this folder;

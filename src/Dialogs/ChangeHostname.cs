@@ -6,6 +6,7 @@
 //  </auto-generated>
 // -----------------------------------------------------------------------------
 using Terminal.Gui;
+using Terminal.Gui.App;
 using Terminal.Gui.Views;
 
 namespace ServerManager.Dialogs;
@@ -15,35 +16,22 @@ public partial class ChangeHostname
 	public ChangeHostname()
 	{
 		InitializeComponent();
-		renameButton.Accepted += RenameButtonAccepted;
-		cancelButton.Accepted += (s, e) => this.RequestStop();
+		renameButton.Accepting += (s, e) => RenameButtonAccepted(s, e);
+		cancelButton.Accepting += (s, e) => this.RequestStop();
 	}
 
 	private void RenameButtonAccepted(object? sender, EventArgs e)
 	{
 		if (hostnameField.Text == "")
 		{
-			MessageBox.ErrorQuery(null, "Error", "Please enter a hostname.", "OK");
+			MessageBox.ErrorQuery(this.App, "Error", "Please enter a hostname.", "OK");
 			return;
 		}
-		var process = new System.Diagnostics.Process
-		{
-			StartInfo = new System.Diagnostics.ProcessStartInfo
-			{
-				FileName = "hostnamectl",
-				Arguments = "set-hostname " + hostnameField.Text,
-				RedirectStandardOutput = false,
-				RedirectStandardError = false,
-				UseShellExecute = true,
-				CreateNoWindow = false,
-			}
-		};
-		process.Start();
-		process.WaitForExit();
-        if (process.ExitCode != 0)
-        {
-			MessageBox.ErrorQuery(this.App, "Error", "Failed to set the new hostname to: " + hostnameField.Text, "OK");
-        }
+
+		var command = "/usr/bin/sudo /usr/bin/hostnamectl set-hostname " + hostnameField.Text.ToString();
+
+		// Shows the command running live, then returns here once it exits.
+		Application.Run(new CommandRunnerDialog("Change hostname", command));
 		this.RequestStop();
-    }
+	}
 }
