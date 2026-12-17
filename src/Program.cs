@@ -19,6 +19,9 @@ namespace ServerManager;
 
 public partial class Program
 {
+	// Set when a full-screen TUI (e.g. nmtui) must run outside the app, on the real terminal.
+	private static string? s_pendingExternalCommand;
+
 	public Program()
 	{
 		InitializeComponent();
@@ -36,9 +39,6 @@ public partial class Program
 		hostnameLink.Accepted += HostnameLinkAccepted;
 		ipLink.Accepted += IPLinkAccepted;
 	}
-
-	// Set when a full-screen TUI (e.g. nmtui) must run outside the app, on the real terminal.
-	private static string? s_pendingExternalCommand;
 
 	public static void Main(string[] args)
 	{
@@ -98,7 +98,7 @@ public partial class Program
 		}
 	}
 
-	#region Quick Action
+#region Quick Action
 	private void InstallPackageButtonAccepted(object? sender, EventArgs e)
 	{
 		Application.Run(new InstallPackage());
@@ -108,13 +108,8 @@ public partial class Program
 	{
 		Application.Run(new RemovePackage());
 	}
-
-	private void ServicesButtonAccepted(object? sender, EventArgs e)
-	{
-		MessageBox.Query(this.App, "ERROR", "Not implemented", "OK");
-	}
-	#endregion
-	#region System Information
+#endregion
+#region System Information
 	private void HostnameLinkAccepted(object? sender, EventArgs e)
 	{
 		ChangeHostname changeHostname = new ChangeHostname();
@@ -125,7 +120,7 @@ public partial class Program
 	{
 		// nmtui is a full-screen TUI: it must own the real terminal, so it runs
 		// outside the app; the app relaunches automatically once nmtui exits.
-		RunExternalTui("/usr/bin/nmtui");
+		RunExternalTui("/usr/bin/sudo /usr/bin/nmtui");
 	}
-	#endregion
+#endregion
 }

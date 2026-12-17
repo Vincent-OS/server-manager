@@ -1,14 +1,15 @@
 <Project>
   <PropertyGroup>
-    <DesignerActionValidationIgnore>Dialogs/*.Designer.cs</DesignerActionValidationIgnore>
+	<DesignerActionValidationIgnore>Dialogs/*.Designer.cs</DesignerActionValidationIgnore>
   </PropertyGroup>
 
   <ItemGroup>
-    <DesignerFiles Include="$(MSBuildThisFileDirectory)/**/*.Designer.cs" Exclude="$(DesignerActionValidationIgnore)" />
+	<DesignerFiles Include="$(MSBuildThisFileDirectory)/**/*.Designer.cs" Exclude="$(DesignerActionValidationIgnore)" />
   </ItemGroup>
 
+  <!--Something that works on Windows but not on Linux. Bullshit.-->
   <Target Name="ValidateDesignerActions" BeforeTargets="CoreCompile" Condition="'@(DesignerFiles)' != ''">
-    <Message Text="Validate necessary .Action assignments" Importance="Low" />
+	<Message Text="Validate necessary .Action assignments" Importance="Low" />
 	 <Error
 		 Code="ERR_MISSING_ACTION"
 		 Text="'.Action' missing in: %(DesignerFiles.Identity)"
