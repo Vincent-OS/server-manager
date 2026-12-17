@@ -1,7 +1,5 @@
 using System.Text;
-
 using Porta.Pty;
-
 using Terminal.Gui.App;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
@@ -17,7 +15,6 @@ internal sealed class AnsiScreen
 {
 	private char[,] _cells;
 	private int _cx, _cy;
-
 	public int Cols { get; private set; }
 	public int Rows { get; private set; }
 
@@ -357,7 +354,6 @@ public class CommandRunnerDialog : Dialog
 			_output.Text = _screen.Render();
 			_output.MoveEnd();
 		}
-
 		if (App is { } app) app.Invoke(DoRender);
 		else DoRender();
 	}
