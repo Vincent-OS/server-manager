@@ -47,12 +47,11 @@ public class SystemInfo
 	{
 		try
 		{
-			if (!File.Exists("/etc/sudoers.d/ufwstatus")) return "Unknown";
 			var process = new System.Diagnostics.Process
 			{
 				StartInfo = new System.Diagnostics.ProcessStartInfo
 				{
-					FileName = "sudo",
+					FileName = "/usr/bin/sudo",
 					Arguments = "/usr/sbin/ufw status",
 					RedirectStandardOutput = true,
 					UseShellExecute = false,
@@ -64,9 +63,9 @@ public class SystemInfo
 			process.WaitForExit();
 			switch (output)
 			{
-				case "Status: inactive":
+				case string s when s.Contains("Status: inactive"):
 					return "Disabled";
-				case "Status: active":
+				case string s when s.Contains("Status: active"):
 					return "Enabled";
 				default:
 					return "Unknown";
