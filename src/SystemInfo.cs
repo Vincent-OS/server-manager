@@ -52,7 +52,7 @@ public class SystemInfo
 				StartInfo = new System.Diagnostics.ProcessStartInfo
 				{
 					FileName = "/usr/bin/sudo",
-					Arguments = "/usr/sbin/ufw status",
+					Arguments = "/usr/bin/ufw status",
 					RedirectStandardOutput = true,
 					UseShellExecute = false,
 					CreateNoWindow = true,
